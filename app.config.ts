@@ -7,6 +7,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Despesas Partilhadas',
   slug: 'despesas-partilhadas',
+  owner: 'franciscomramos',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
@@ -48,5 +49,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     ...(config.extra ?? {}),
+    eas: { projectId: '59731075-f3c8-48e5-ab62-ff738d642064' },
   },
 });
