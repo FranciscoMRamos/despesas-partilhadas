@@ -1,0 +1,52 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+// Na publicação Web (GitHub Pages) a app vive em /despesas-partilhadas
+const baseUrl = process.env.EXPO_BASE_URL || undefined;
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: 'Despesas Partilhadas',
+  slug: 'despesas-partilhadas',
+  version: '1.0.0',
+  orientation: 'portrait',
+  icon: './assets/images/icon.png',
+  scheme: 'despesas',
+  userInterfaceStyle: 'automatic',
+  ios: {
+    bundleIdentifier: 'pt.franciscoramos.despesas',
+    supportsTablet: true,
+    icon: './assets/expo.icon',
+    infoPlist: { ITSAppUsesNonExemptEncryption: false },
+  },
+  android: {
+    package: 'pt.franciscoramos.despesas',
+    adaptiveIcon: {
+      backgroundColor: '#3F5BD8',
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      backgroundImage: './assets/images/android-icon-background.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
+    predictiveBackGestureEnabled: false,
+  },
+  web: {
+    output: 'single',
+    favicon: './assets/images/favicon.png',
+    name: 'Despesas Partilhadas',
+    shortName: 'Despesas',
+    lang: 'pt-PT',
+    themeColor: '#3F5BD8',
+    backgroundColor: '#F5F6F8',
+  },
+  plugins: [
+    'expo-router',
+    ['expo-splash-screen', { backgroundColor: '#3F5BD8', image: './assets/images/splash-icon.png', imageWidth: 76 }],
+  ],
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+    ...(baseUrl ? { baseUrl } : {}),
+  },
+  extra: {
+    ...(config.extra ?? {}),
+  },
+});

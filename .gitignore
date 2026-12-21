@@ -41,3 +41,9 @@ example
 # generated native folders
 /ios
 /android
+
+# ambiente local
+.env
+.env.*
+!.env.example
+.claude/

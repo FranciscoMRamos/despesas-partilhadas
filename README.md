@@ -1,56 +1,64 @@
-# Welcome to your Expo app 👋
+# Despesas Partilhadas
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicação de gestão de despesas partilhadas, inspirada no Tricount, para famílias, casais e grupos de amigos.
+Funciona em **Android**, **iPhone** e **Web** (computador), com uma base de dados central e sincronização em tempo real.
 
-## Get started
+- **Versão Web:** https://franciscomramos.github.io/despesas-partilhadas
+- **Instruções simples (para quem não programa):** [INSTRUCOES.md](INSTRUCOES.md)
 
-1. Install dependencies
+## Funcionalidades (versão 1)
 
-   ```bash
-   npm install
-   ```
+- Registo, entrada e recuperação de palavra-passe por email
+- Várias contas partilhadas (Casa, Casal, Viagem…) com nome, descrição, ícone e cor; editar, arquivar e eliminar
+- Participantes com ou sem conta na app; convites por link partilhável e por email; administradores
+- Despesas: descrição, valor, categoria, data, quem pagou, quem entra na divisão, notas
+- 13 categorias pré-definidas + categorias personalizadas por conta
+- **Divisão igualitária** com cêntimos sempre certos (ex.: 10 € ÷ 3 = 3,34 + 3,33 + 3,33)
+- **Acertar contas:** saldos líquidos e **número mínimo de transferências**; marcar como paga; histórico de pagamentos
+- Início com saldos, totais do mês/ano e despesas recentes
+- Estatísticas: por categoria, por participante, por conta, evolução mensal e comparação entre meses, com filtros
+- Histórico de todas as despesas com pesquisa, filtros e ordenação
+- Histórico de alterações de cada conta
+- Modo claro e escuro; adaptado a telemóvel, tablet e computador
 
-2. Start the app
+## Tecnologia
 
-   ```bash
-   npx expo start
-   ```
+| Camada | Tecnologia |
+| --- | --- |
+| App | React Native + Expo (SDK 58) + TypeScript + Expo Router |
+| Dados | Supabase (PostgreSQL, Auth, Realtime) |
+| Testes | Vitest (algoritmo) + testes SQL na base de dados |
+| Publicação | GitHub Pages (Web) · Expo EAS (Android/iOS) |
 
-In the output, you'll find options to open the app in a
+## Estrutura
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+src/app/            ecrãs (cada ficheiro é uma rota)
+src/components/     componentes visuais (UI, gráficos, formulário de despesa)
+src/lib/settle.ts   algoritmo de divisão e de acerto de contas
+src/lib/api.ts      comunicação com o Supabase
+src/providers/      sessão, tema e sincronização em tempo real
+supabase/migrations esquema da base de dados, regras de segurança (RLS) e funções
+tests/              testes automáticos
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Segurança e consistência
 
-### Other setup steps
+- Todos os valores em **cêntimos inteiros** (nunca há erros de arredondamento).
+- **Row Level Security** em todas as tabelas: cada pessoa só vê as contas em que participa.
+- As alterações passam por **funções na base de dados** que validam permissões e correm em transação, com bloqueio por conta: duas pessoas a editar ao mesmo tempo nunca deixam os saldos inconsistentes.
+- Pagamentos com **chave de idempotência** e verificação de saldo: a mesma transferência nunca é contada duas vezes.
+- A chave do Supabase no código é a *publishable key*, pública por natureza. Não há segredos no repositório.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Preparado para o futuro
 
-## Learn more
+O modelo já separa a despesa (`expenses`) das partes de cada pessoa (`expense_shares`) e guarda o método de divisão (`split_method`) e a moeda. Divisão por percentagens, despesas recorrentes, orçamentos, recibos, notificações e conversão de moedas podem ser adicionados sem mudar o que existe.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Desenvolvimento
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+npm install
+npm test          # testes do algoritmo
+npm run web       # abrir no navegador
+npm start         # abrir no telemóvel com a app Expo Go
+```
