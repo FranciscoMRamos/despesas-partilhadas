@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { InstallAndroid } from '@/components/install-android';
 import { Avatar, Button, Card, EmptyState, IconCircle, ListItem, Loading, Screen, SectionTitle, Spacer, Text } from '@/components/ui';
 import { api } from '@/lib/api';
 import { PENDING_INVITE_KEY } from '@/lib/config';
@@ -44,6 +45,7 @@ export default function Invite() {
             }
           />
         </Card>
+        <InstallAndroid text="Tens Android? Aceita primeiro o convite aqui. Depois instala a app e entra com o mesmo email e palavra-passe." />
       </Screen>
     );
 
@@ -58,6 +60,7 @@ export default function Invite() {
           text="Este convite expirou, já foi usado ou foi cancelado. Pede um novo link a quem te convidou."
           action={<Button title="Ir para o início" onPress={() => router.replace('/')} />}
         />
+        <InstallAndroid text="Já aceitaste este convite? Se tens Android, instala a app e entra com o mesmo email e palavra-passe." />
       </Screen>
     );
 
@@ -83,6 +86,7 @@ export default function Invite() {
           title={`Já fazes parte de "${p.group_name}"`}
           action={<Button title="Abrir conta" onPress={() => router.replace(`/group/${p.group_id}`)} />}
         />
+        <InstallAndroid text="Tens Android? Instala a app e entra com o mesmo email e palavra-passe." />
       </Screen>
     );
 
@@ -128,6 +132,7 @@ export default function Invite() {
         </Text>
       )}
       <Button title="Entrar na conta" icon="enter-outline" onPress={join} loading={joining} />
+      <InstallAndroid text="Tens Android? Aceita primeiro o convite aqui. Depois instala a app e entra com o mesmo email e palavra-passe." />
     </Screen>
   );
 }

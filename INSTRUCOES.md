@@ -31,6 +31,7 @@ A versão Web já funciona em todos os telemóveis. Se quiseres uma app instalá
 1. No repositório, separador **Actions** → **Apps Android e iOS** → **Run workflow** → plataforma `android`, perfil `preview` → **Run workflow**.
 2. Passados ~15 minutos, em expo.dev → o projeto → **Builds** aparece o ficheiro **.apk** com um link/QR code.
 3. Envia esse link às pessoas: abrem no Android e instalam (o telemóvel pode pedir para "permitir instalar de fontes desconhecidas").
+4. A página do convite tem um botão **Instalar no Android** que abre esse link. Quando gerares um .apk novo, atualiza `ANDROID_INSTALL_URL` em `src/lib/config.ts`.
 
 ### iPhone
 A Apple só permite instalar apps fora da App Store com uma conta **Apple Developer** (99 €/ano). Com essa conta, escolhe a plataforma `ios` no mesmo botão e a Expo trata do resto (pede-te para entrares na conta Apple). Sem essa conta, usa a versão Web no iPhone (passo 1) — funciona igual.

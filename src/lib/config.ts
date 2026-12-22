@@ -12,6 +12,13 @@ export const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? 'sb_publisha
 /** Endereço público da versão Web (usado nos links de convite e emails). */
 export const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://franciscomramos.github.io/despesas-partilhadas').replace(/\/$/, '');
 
+/**
+ * Página de instalação da app Android (Expo). Aponta para uma build concreta:
+ * atualizar quando se gerar um novo .apk.
+ */
+export const ANDROID_INSTALL_URL =
+  'https://expo.dev/accounts/franciscomramos/projects/despesas-partilhadas/builds/7bda2ad2-7a91-459d-8942-6e4e72f8700b';
+
 export const APP_NAME = 'Despesas Partilhadas';
 
 /** Chave local para guardar um convite aberto antes de iniciar sessão. */
