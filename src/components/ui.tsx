@@ -18,7 +18,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatMoney, initials } from '@/lib/format';
+import { tr } from '@/i18n';
+import { initials } from '@/lib/format';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -90,7 +92,7 @@ export function Screen({
   );
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {title !== undefined && <Stack.Screen options={{ title, headerRight }} />}
+      {title !== undefined && <Stack.Screen options={headerRight ? { title, headerRight } : { title }} />}
       {scroll ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
           {inner}
@@ -304,6 +306,7 @@ export function Avatar({ name, size = 36, seed }: { name: string; size?: number;
 
 export function Money({ cents, variant = 'h3', signed, colored, style }: { cents: number; variant?: TextVariant; signed?: boolean; colored?: boolean; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
+  const { formatMoney } = useI18n();
   const color = colored ? (cents > 0 ? colors.positive : cents < 0 ? colors.negative : colors.muted) : undefined;
   return (
     <Text variant={variant} color={color} style={[{ fontVariant: ['tabular-nums'] }, style]}>
@@ -395,11 +398,11 @@ export function ListItem({
 }
 
 // ---------- Diálogos que funcionam em telemóvel e na Web ----------
-export function confirmAsync(title: string, message: string, confirmLabel = 'Confirmar', destructive = false): Promise<boolean> {
+export function confirmAsync(title: string, message: string, confirmLabel: string, destructive = false): Promise<boolean> {
   if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Cancelar', style: 'cancel', onPress: () => resolve(false) },
+      { text: tr('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
       { text: confirmLabel, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
     ]),
   );

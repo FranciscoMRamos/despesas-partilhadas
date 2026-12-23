@@ -1,0 +1,38 @@
+# Envia as alterações de ecrãs e textos para as apps já instaladas (EAS Update), sem gerar um .apk.
+# Só serve para alterações que não mexem na parte nativa (ver INSTRUCOES.md).
+# Requer o segredo EXPO_TOKEN configurado no repositório.
+name: Atualizar apps instaladas
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: 'O que mudou (só para registo)'
+        type: string
+        default: 'Atualização'
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - name: Enviar atualização
+        env:
+          MESSAGE: ${{ inputs.message }}
+          EXPO_PUBLIC_WEB_URL: https://franciscomramos.github.io/despesas-partilhadas
+        run: eas update --channel preview --environment preview --message "$MESSAGE" --non-interactive

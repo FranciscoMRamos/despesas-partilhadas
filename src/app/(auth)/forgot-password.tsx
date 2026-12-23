@@ -4,8 +4,10 @@ import { Button, Card, Field, Screen, Spacer, Text } from '@/components/ui';
 import { WEB_URL } from '@/lib/config';
 import { errorMessage } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
+import { useI18n } from '@/providers/i18n';
 
 export default function ForgotPassword() {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,17 +26,17 @@ export default function ForgotPassword() {
     <Screen>
       {sent ? (
         <Card style={{ marginTop: 16 }}>
-          <Text variant="h3">Verifica o teu email</Text>
+          <Text variant="h3">{t('auth.checkEmail')}</Text>
           <Spacer h={6} />
-          <Text muted>Se existir uma conta com este email, vais receber um link para definires uma nova palavra-passe.</Text>
+          <Text muted>{t('auth.recoverSent')}</Text>
         </Card>
       ) : (
         <>
           <Spacer h={8} />
-          <Text muted>Indica o email da tua conta. Vamos enviar-te um link para criares uma nova palavra-passe.</Text>
+          <Text muted>{t('auth.recoverText')}</Text>
           <Spacer />
-          <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" error={error} />
-          <Button title="Enviar link" onPress={submit} loading={loading} disabled={!email.includes('@')} />
+          <Field label={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" error={error} />
+          <Button title={t('auth.sendLink')} onPress={submit} loading={loading} disabled={!email.includes('@')} />
         </>
       )}
     </Screen>

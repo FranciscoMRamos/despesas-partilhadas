@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 import type { IconName } from './ui';
@@ -42,13 +43,14 @@ export function IconPicker({ value, color, onChange }: { value: string; color: s
 }
 
 export function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
       {PALETTE.map((c) => (
         <Pressable
           key={c}
-          accessibilityLabel={`cor ${c}`}
+          accessibilityLabel={`${t('common.color')} ${c}`}
           onPress={() => onChange(c)}
           style={{
             width: 34,

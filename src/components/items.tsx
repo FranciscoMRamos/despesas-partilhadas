@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { FALLBACK_CATEGORY } from '@/lib/derive';
-import { formatDateLabel, formatMoney } from '@/lib/format';
 import type { Category, Expense, Group, Member } from '@/lib/types';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 import { Card, IconCircle, ListItem, Money, Row, Text } from './ui';
@@ -24,9 +24,10 @@ export function ExpenseRow({
   showGroup?: boolean;
 }) {
   const { colors } = useTheme();
+  const { t, formatMoney, formatDateLabel } = useI18n();
   const cat = category ?? FALLBACK_CATEGORY;
   const sub = [
-    `${payer?.display_name ?? '—'} pagou`,
+    t('exp.paid', { name: payer?.display_name ?? '—' }),
     showGroup && group ? group.name : formatDateLabel(expense.expense_date),
   ].join(' · ');
   return (
@@ -40,7 +41,7 @@ export function ExpenseRow({
           <Money cents={expense.amount_cents} />
           {myShare !== undefined && myShare > 0 ? (
             <Text variant="caption" muted>
-              {`a minha parte ${formatMoney(myShare)}`}
+              {t('exp.myShare', { amount: formatMoney(myShare) })}
             </Text>
           ) : showGroup ? (
             <Text variant="caption" color={colors.faint}>
@@ -55,6 +56,7 @@ export function ExpenseRow({
 
 export function GroupCard({ group, totalCents, myBalance, count }: { group: Group; totalCents: number; myBalance: number | null; count: number }) {
   const { colors } = useTheme();
+  const { t, formatMoney } = useI18n();
   return (
     <Card onPress={() => router.push(`/group/${group.id}`)} style={{ marginBottom: 10 }}>
       <Row>
@@ -64,13 +66,13 @@ export function GroupCard({ group, totalCents, myBalance, count }: { group: Grou
             {group.name}
           </Text>
           <Text variant="caption" muted numberOfLines={1}>
-            {`${count} ${count === 1 ? 'pessoa' : 'pessoas'} · ${formatMoney(totalCents)} no total`}
+            {t('groups.cardInfo', { n: count, total: formatMoney(totalCents) })}
           </Text>
         </View>
         {myBalance !== null && (
           <View style={{ alignItems: 'flex-end' }}>
             <Text variant="caption" muted>
-              {myBalance > 0 ? 'a receber' : myBalance < 0 ? 'a pagar' : 'acertado'}
+              {myBalance > 0 ? t('groups.receive') : myBalance < 0 ? t('groups.pay') : t('groups.settled')}
             </Text>
             <Text
               variant="h3"

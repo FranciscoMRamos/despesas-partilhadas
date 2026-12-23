@@ -4,22 +4,24 @@ import { View } from 'react-native';
 import { FilterBar, emptyFilters, memberIdsForPerson, type FilterState } from '@/components/filters';
 import { ExpenseRow, groupByDate } from '@/components/items';
 import { Button, Card, Chip, Divider, EmptyState, Field, Loading, Money, Row, Screen, Spacer, Text } from '@/components/ui';
+import type { Key } from '@/i18n';
 import { categoryMap } from '@/lib/derive';
-import { formatDateLabel } from '@/lib/format';
 import { useAuth } from '@/providers/auth';
 import { useAppData } from '@/providers/data';
+import { useI18n } from '@/providers/i18n';
 
 type Sort = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
-const SORTS: { value: Sort; label: string }[] = [
-  { value: 'date_desc', label: 'Mais recentes' },
-  { value: 'date_asc', label: 'Mais antigas' },
-  { value: 'amount_desc', label: 'Maior valor' },
-  { value: 'amount_asc', label: 'Menor valor' },
+const SORTS: { value: Sort; label: Key }[] = [
+  { value: 'date_desc', label: 'hist.newest' },
+  { value: 'date_asc', label: 'hist.oldest' },
+  { value: 'amount_desc', label: 'hist.highest' },
+  { value: 'amount_asc', label: 'hist.lowest' },
 ];
 const PAGE = 60;
 
 export default function History() {
   const { session } = useAuth();
+  const { t, formatDateLabel } = useI18n();
   const { data, ready } = useAppData();
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
@@ -59,10 +61,10 @@ export default function History() {
 
   return (
     <Screen>
-      <Field value={q} onChangeText={setQ} placeholder="Pesquisar por descrição…" clearButtonMode="while-editing" />
+      <Field value={q} onChangeText={setQ} placeholder={t('hist.search')} clearButtonMode="while-editing" />
       <Row style={{ justifyContent: 'space-between', marginTop: -4 }}>
-        <Button title={active ? `Filtros (${active})` : 'Filtros'} icon="options-outline" small variant={active ? 'primary' : 'secondary'} onPress={() => setShowFilters(!showFilters)} />
-        {active > 0 && <Button title="Limpar" small variant="ghost" onPress={() => setFilters(emptyFilters)} />}
+        <Button title={active ? t('common.filtersN', { n: active }) : t('common.filters')} icon="options-outline" small variant={active ? 'primary' : 'secondary'} onPress={() => setShowFilters(!showFilters)} />
+        {active > 0 && <Button title={t('common.clear')} small variant="ghost" onPress={() => setFilters(emptyFilters)} />}
       </Row>
       {showFilters && (
         <Card style={{ marginTop: 10 }}>
@@ -72,17 +74,17 @@ export default function History() {
       <Spacer h={10} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {SORTS.map((s) => (
-          <Chip key={s.value} label={s.label} selected={sort === s.value} onPress={() => setSort(s.value)} />
+          <Chip key={s.value} label={t(s.label)} selected={sort === s.value} onPress={() => setSort(s.value)} />
         ))}
       </View>
       <Row style={{ justifyContent: 'space-between', marginVertical: 12 }}>
-        <Text muted>{`${list.length} ${list.length === 1 ? 'despesa' : 'despesas'}`}</Text>
+        <Text muted>{t('common.expensesN', { n: list.length })}</Text>
         <Money cents={total} />
       </Row>
 
       {list.length === 0 ? (
         <Card>
-          <EmptyState icon="search-outline" title="Nenhuma despesa encontrada" text="Experimenta mudar a pesquisa ou os filtros." />
+          <EmptyState icon="search-outline" title={t('hist.none')} text={t('hist.noneText')} />
         </Card>
       ) : byDate ? (
         groupByDate(shown).map((sec) => (
@@ -110,7 +112,7 @@ export default function History() {
           ))}
         </Card>
       )}
-      {list.length > limit && <Button title="Mostrar mais" variant="ghost" onPress={() => setLimit(limit + PAGE)} />}
+      {list.length > limit && <Button title={t('hist.more')} variant="ghost" onPress={() => setLimit(limit + PAGE)} />}
     </Screen>
   );
 }

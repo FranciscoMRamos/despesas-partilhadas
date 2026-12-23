@@ -4,9 +4,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { LanguageButton } from '@/components/language-button';
 import { Loading } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/providers/auth';
 import { DataProvider } from '@/providers/data';
+import { I18nProvider, useI18n } from '@/providers/i18n';
 import { ThemeModeProvider, useTheme } from '@/providers/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -15,11 +17,13 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeModeProvider>
-        <AuthProvider>
-          <DataProvider>
-            <Navigator />
-          </DataProvider>
-        </AuthProvider>
+        <I18nProvider>
+          <AuthProvider>
+            <DataProvider>
+              <Navigator />
+            </DataProvider>
+          </AuthProvider>
+        </I18nProvider>
       </ThemeModeProvider>
     </SafeAreaProvider>
   );
@@ -28,6 +32,7 @@ export default function RootLayout() {
 function Navigator() {
   const { session, loading, recovering } = useAuth();
   const { colors, dark } = useTheme();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync().catch(() => {});
@@ -62,22 +67,22 @@ function Navigator() {
           contentStyle: { backgroundColor: colors.bg },
         }}>
         <Stack.Protected guard={signedIn}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Início' }} />
-          <Stack.Screen name="group/new" options={{ presentation: 'modal', title: 'Nova conta' }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('tab.home') }} />
+          <Stack.Screen name="group/new" options={{ presentation: 'modal', title: t('groups.new') }} />
           <Stack.Screen name="group/[id]/index" options={{ title: '' }} />
-          <Stack.Screen name="group/[id]/settle" options={{ title: 'Acertar contas' }} />
-          <Stack.Screen name="group/[id]/settings" options={{ title: 'Definições da conta' }} />
-          <Stack.Screen name="expense/new" options={{ presentation: 'modal', title: 'Nova despesa' }} />
-          <Stack.Screen name="expense/[id]" options={{ title: 'Despesa' }} />
-          <Stack.Screen name="history" options={{ title: 'Todas as despesas' }} />
+          <Stack.Screen name="group/[id]/settle" options={{ title: t('group.settle') }} />
+          <Stack.Screen name="group/[id]/settings" options={{ title: t('group.settings') }} />
+          <Stack.Screen name="expense/new" options={{ presentation: 'modal', title: t('exp.new') }} />
+          <Stack.Screen name="expense/[id]" options={{ title: t('exp.title') }} />
+          <Stack.Screen name="history" options={{ title: t('hist.title') }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={!!session && recovering}>
-          <Stack.Screen name="reset-password" options={{ title: 'Nova palavra-passe' }} />
+          <Stack.Screen name="reset-password" options={{ title: t('auth.newPassword') }} />
         </Stack.Protected>
-        <Stack.Screen name="invite/[token]" options={{ title: 'Convite' }} />
+        <Stack.Screen name="invite/[token]" options={{ title: t('inv.title'), headerRight: () => <LanguageButton /> }} />
       </Stack>
     </ThemeProvider>
   );

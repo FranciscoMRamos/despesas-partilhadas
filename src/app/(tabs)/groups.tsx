@@ -2,13 +2,16 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 
 import { GroupCard } from '@/components/items';
-import { Button, Card, EmptyState, IconButton, Loading, Screen, Segmented, Spacer } from '@/components/ui';
+import { LanguageButton } from '@/components/language-button';
+import { Button, Card, EmptyState, IconButton, Loading, Row, Screen, Segmented, Spacer } from '@/components/ui';
 import { buildGroupView } from '@/lib/derive';
 import { useAuth } from '@/providers/auth';
 import { useAppData } from '@/providers/data';
+import { useI18n } from '@/providers/i18n';
 
 export default function Groups() {
   const { session } = useAuth();
+  const { t } = useI18n();
   const uid = session?.user.id;
   const { data, ready } = useAppData();
   const [tab, setTab] = useState<'active' | 'archived'>('active');
@@ -26,13 +29,18 @@ export default function Groups() {
   if (!ready) return <Loading />;
 
   return (
-    <Screen title="Contas" headerRight={() => <IconButton icon="add-circle" size={28} label="Nova conta" onPress={() => router.push('/group/new')} />}>
+    <Screen title={t('tab.groups')} headerRight={() => (
+        <Row gap={0}>
+          <LanguageButton />
+          <IconButton icon="add-circle" size={28} label={t('groups.new')} onPress={() => router.push('/group/new')} />
+        </Row>
+      )}>
       <Segmented
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'active', label: 'Ativas' },
-          { value: 'archived', label: 'Arquivadas' },
+          { value: 'active', label: t('groups.tabActive') },
+          { value: 'archived', label: t('groups.tabArchived') },
         ]}
       />
       <Spacer h={14} />
@@ -41,12 +49,12 @@ export default function Groups() {
           {tab === 'active' ? (
             <EmptyState
               icon="wallet-outline"
-              title="Sem contas ativas"
-              text="Cria uma conta para começares a registar despesas partilhadas."
-              action={<Button title="Nova conta" icon="add" onPress={() => router.push('/group/new')} />}
+              title={t('groups.emptyTitle')}
+              text={t('groups.emptyText')}
+              action={<Button title={t('groups.new')} icon="add" onPress={() => router.push('/group/new')} />}
             />
           ) : (
-            <EmptyState icon="archive-outline" title="Sem contas arquivadas" text="As contas que arquivares aparecem aqui." />
+            <EmptyState icon="archive-outline" title={t('groups.noArchived')} text={t('groups.noArchivedText')} />
           )}
         </Card>
       ) : (
@@ -60,7 +68,7 @@ export default function Groups() {
           />
         ))
       )}
-      {tab === 'active' && views.length > 0 && <Button title="Nova conta" icon="add" variant="secondary" onPress={() => router.push('/group/new')} style={{ marginTop: 8 }} />}
+      {tab === 'active' && views.length > 0 && <Button title={t('groups.new')} icon="add" variant="secondary" onPress={() => router.push('/group/new')} style={{ marginTop: 8 }} />}
     </Screen>
   );
 }

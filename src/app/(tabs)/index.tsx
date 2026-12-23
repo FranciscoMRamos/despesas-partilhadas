@@ -8,13 +8,15 @@ import { ExpenseRow, GroupCard } from '@/components/items';
 import { Button, Card, Divider, EmptyState, IconCircle, ListItem, Loading, MAX_WIDTH, Money, Row, SectionTitle, Text } from '@/components/ui';
 import { api } from '@/lib/api';
 import { buildGroupView, categoryMap, myShareOf } from '@/lib/derive';
-import { formatMoney, todayISO } from '@/lib/format';
+import { todayISO } from '@/lib/format';
 import { useAuth } from '@/providers/auth';
 import { useAppData } from '@/providers/data';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 export default function Home() {
   const { colors } = useTheme();
+  const { t, formatMoney } = useI18n();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const uid = session?.user.id;
@@ -58,12 +60,12 @@ export default function Home() {
       style={{ backgroundColor: colors.bg }}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} />}
       contentContainerStyle={{ padding: 16, paddingBottom: 32 + insets.bottom, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' }}>
-      <Text muted>{`Olá${me?.display_name ? `, ${me.display_name}` : ''} 👋`}</Text>
+      <Text muted>{me?.display_name ? t('home.helloName', { name: me.display_name }) : t('home.hello')}</Text>
 
       {/* Saldo global */}
       <Card style={{ marginTop: 12, backgroundColor: colors.primary, borderColor: colors.primary }}>
         <Text variant="caption" color={colors.onPrimary} style={{ opacity: 0.85 }}>
-          O meu saldo em todas as contas
+          {t('home.balance')}
         </Text>
         <Text variant="big" color={colors.onPrimary} style={{ marginTop: 4 }}>
           {formatMoney(s.toReceive - s.toPay, { sign: true })}
@@ -71,7 +73,7 @@ export default function Home() {
         <Row style={{ marginTop: 14 }} gap={24}>
           <View>
             <Text variant="caption" color={colors.onPrimary} style={{ opacity: 0.8 }}>
-              A receber
+              {t('home.toReceive')}
             </Text>
             <Text variant="h3" color={colors.onPrimary}>
               {formatMoney(s.toReceive)}
@@ -79,7 +81,7 @@ export default function Home() {
           </View>
           <View>
             <Text variant="caption" color={colors.onPrimary} style={{ opacity: 0.8 }}>
-              A pagar
+              {t('home.toPay')}
             </Text>
             <Text variant="h3" color={colors.onPrimary}>
               {formatMoney(s.toPay)}
@@ -90,20 +92,20 @@ export default function Home() {
 
       {/* Totais */}
       <Row style={{ marginTop: 12 }} gap={10}>
-        <Stat label="Este mês" cents={s.monthTotal} />
-        <Stat label="Este ano" cents={s.yearTotal} />
-        <Stat label="Total" cents={s.total} />
+        <Stat label={t('home.thisMonth')} cents={s.monthTotal} />
+        <Stat label={t('home.thisYear')} cents={s.yearTotal} />
+        <Stat label={t('common.total')} cents={s.total} />
       </Row>
       {s.myMonth > 0 && (
         <Text variant="caption" muted style={{ marginTop: 8 }}>
-          {`A tua parte este mês: ${formatMoney(s.myMonth)}`}
+          {t('home.myPart', { amount: formatMoney(s.myMonth) })}
         </Text>
       )}
 
       {/* Convites pendentes */}
       {(invites.data ?? []).length > 0 && (
         <>
-          <SectionTitle>Convites para ti</SectionTitle>
+          <SectionTitle>{t('home.invites')}</SectionTitle>
           <Card>
             {invites.data!.map((inv, i) => (
               <View key={inv.token}>
@@ -111,8 +113,8 @@ export default function Home() {
                 <ListItem
                   left={<IconCircle icon={inv.group_icon} color={inv.group_color} />}
                   title={inv.group_name}
-                  subtitle={inv.invited_by ? `Convite de ${inv.invited_by}` : 'Convite'}
-                  right={<Button small title="Ver" onPress={() => router.push(`/invite/${inv.token}`)} />}
+                  subtitle={inv.invited_by ? t('home.inviteFrom', { name: inv.invited_by }) : t('home.invite')}
+                  right={<Button small title={t('home.view')} onPress={() => router.push(`/invite/${inv.token}`)} />}
                 />
               </View>
             ))}
@@ -121,14 +123,14 @@ export default function Home() {
       )}
 
       {/* Contas ativas */}
-      <SectionTitle action={{ label: 'Ver todas', onPress: () => router.push('/groups') }}>Contas ativas</SectionTitle>
+      <SectionTitle action={{ label: t('home.seeAll'), onPress: () => router.push('/groups') }}>{t('home.active')}</SectionTitle>
       {s.views.length === 0 ? (
         <Card>
           <EmptyState
             icon="wallet-outline"
-            title="Cria a tua primeira conta"
-            text="Ex.: Despesas de Casa, Viagem, Jantares… Depois convida as pessoas com quem partilhas despesas."
-            action={<Button title="Nova conta" icon="add" onPress={() => router.push('/group/new')} />}
+            title={t('home.firstTitle')}
+            text={t('home.firstText')}
+            action={<Button title={t('groups.new')} icon="add" onPress={() => router.push('/group/new')} />}
           />
         </Card>
       ) : (
@@ -146,7 +148,7 @@ export default function Home() {
       {/* Despesas recentes */}
       {data.expenses.length > 0 && (
         <>
-          <SectionTitle action={{ label: 'Histórico', onPress: () => router.push('/history') }}>Despesas recentes</SectionTitle>
+          <SectionTitle action={{ label: t('home.history'), onPress: () => router.push('/history') }}>{t('home.recent')}</SectionTitle>
           <Card style={{ paddingVertical: 6 }}>
             {data.expenses.slice(0, 6).map((e, i) => (
               <View key={e.id}>
