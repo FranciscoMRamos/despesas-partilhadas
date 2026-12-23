@@ -17,7 +17,7 @@ export const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://franciscomra
  * atualizar quando se gerar um novo .apk.
  */
 export const ANDROID_INSTALL_URL =
-  'https://expo.dev/accounts/franciscomramos/projects/despesas-partilhadas/builds/7bda2ad2-7a91-459d-8942-6e4e72f8700b';
+  'https://expo.dev/accounts/franciscomramos/projects/despesas-partilhadas/builds/87680451-2a36-4fc3-842a-65535aee65bd';
 
 export const APP_NAME = 'Despesas Partilhadas';
 
