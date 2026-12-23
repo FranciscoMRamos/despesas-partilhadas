@@ -7,11 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { buildGroupView } from '@/lib/derive';
 import { errorMessage } from '@/lib/errors';
-import { addDaysISO, centsToInput, formatDateShort, formatMoney, parseAmount, parseDateInput, todayISO } from '@/lib/format';
+import { addDaysISO, parseAmount, parseDateInput, todayISO } from '@/lib/format';
 import { splitEqually } from '@/lib/settle';
 import type { Expense } from '@/lib/types';
 import { useAuth } from '@/providers/auth';
 import { useAppData, useRefresh } from '@/providers/data';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 import { Avatar, Button, Card, Chip, EmptyState, Field, MAX_WIDTH, Row, SectionTitle, Spacer, Text } from './ui';
@@ -20,6 +21,7 @@ const LAST_GROUP_KEY = 'last-group';
 
 export function ExpenseForm({ expense, initialGroupId, onDone }: { expense?: Expense; initialGroupId?: string; onDone?: () => void }) {
   const { colors } = useTheme();
+  const { t, formatMoney, formatDateShort, centsToInput } = useI18n();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { data } = useAppData();
@@ -77,9 +79,9 @@ export function ExpenseForm({ expense, initialGroupId, onDone }: { expense?: Exp
       <View style={{ flex: 1, backgroundColor: colors.bg, padding: 16 }}>
         <EmptyState
           icon="wallet-outline"
-          title="Primeiro cria uma conta"
-          text="As despesas são registadas dentro de uma conta partilhada (ex.: Casa, Viagem)."
-          action={<Button title="Nova conta" icon="add" onPress={() => router.replace('/group/new')} />}
+          title={t('form.noGroupTitle')}
+          text={t('form.noGroupText')}
+          action={<Button title={t('groups.new')} icon="add" onPress={() => router.replace('/group/new')} />}
         />
       </View>
     );
@@ -88,11 +90,11 @@ export function ExpenseForm({ expense, initialGroupId, onDone }: { expense?: Exp
 
   const save = async () => {
     setError(null);
-    if (!view || !groupId) return setError('Escolhe a conta.');
-    if (!cents) return setError('Indica um valor válido (ex.: 12,50).');
-    if (!description.trim()) return setError('Escreve uma descrição.');
-    if (!paidBy) return setError('Indica quem pagou.');
-    if (participants.length === 0) return setError('Escolhe pelo menos uma pessoa para dividir.');
+    if (!view || !groupId) return setError(t('form.errGroup'));
+    if (!cents) return setError(t('form.errAmount', { example: centsToInput(1250) }));
+    if (!description.trim()) return setError(t('err.invalid_description'));
+    if (!paidBy) return setError(t('form.errPayer'));
+    if (participants.length === 0) return setError(t('err.no_participants'));
     setSaving(true);
     try {
       await api.saveExpense({
@@ -128,11 +130,11 @@ export function ExpenseForm({ expense, initialGroupId, onDone }: { expense?: Exp
             <TextInput
               value={amount}
               onChangeText={setAmount}
-              placeholder="0,00"
+              placeholder={centsToInput(0)}
               placeholderTextColor={colors.faint}
               keyboardType="decimal-pad"
               autoFocus={!expense}
-              accessibilityLabel="Valor"
+              accessibilityLabel={t('form.amount')}
               style={{ fontSize: 44, fontWeight: '700', color: colors.text, minWidth: 120, textAlign: 'center', fontVariant: ['tabular-nums'] }}
             />
             <Text variant="title" muted>
@@ -142,18 +144,18 @@ export function ExpenseForm({ expense, initialGroupId, onDone }: { expense?: Exp
           {cents && participants.length > 0 ? (
             <Text muted variant="caption">
               {participants.length === 1
-                ? `Fica tudo para 1 pessoa`
-                : `${formatMoney(perPerson)} por pessoa (${participants.length} pessoas)${uneven ? ' · cêntimos acertados' : ''}`}
+                ? t('form.onePerson')
+                : `${t('form.perPerson', { n: participants.length, amount: formatMoney(perPerson) })}${uneven ? ` · ${t('form.uneven')}` : ''}`}
             </Text>
           ) : null}
         </Card>
         <Spacer h={12} />
-        <Field value={description} onChangeText={setDescription} placeholder="Descrição (ex.: Supermercado)" maxLength={120} returnKeyType="done" />
+        <Field value={description} onChangeText={setDescription} placeholder={t('form.descriptionPh')} maxLength={120} returnKeyType="done" />
 
         {/* CONTA */}
         {!expense && groups.length > 1 && (
           <>
-            <SectionTitle>Conta</SectionTitle>
+            <SectionTitle>{t('common.group')}</SectionTitle>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {groups.map((g) => (
                 <Chip key={g.id} label={g.name} icon={g.icon as never} color={g.color} selected={g.id === groupId} onPress={() => changeGroup(g.id)} />
@@ -165,20 +167,20 @@ export function ExpenseForm({ expense, initialGroupId, onDone }: { expense?: Exp
         {view && (
           <>
             {/* QUEM PAGOU */}
-            <SectionTitle>Quem pagou</SectionTitle>
+            <SectionTitle>{t('form.whoPaid')}</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {view.activeMembers.map((m) => (
-                <Chip key={m.id} label={m.id === view.me?.id ? `${m.display_name} (eu)` : m.display_name} selected={paidBy === m.id} onPress={() => setPaidBy(m.id)} />
+                <Chip key={m.id} label={m.id === view.me?.id ? t('common.me', { name: m.display_name }) : m.display_name} selected={paidBy === m.id} onPress={() => setPaidBy(m.id)} />
               ))}
             </View>
 
             {/* PARA QUEM */}
             <SectionTitle
               action={{
-                label: participants.length === view.activeMembers.length ? 'Nenhum' : 'Todos',
+                label: participants.length === view.activeMembers.length ? t('form.none') : t('form.everyone'),
                 onPress: () => setParticipants(participants.length === view.activeMembers.length ? [] : view.activeMembers.map((m) => m.id)),
               }}>
-              Dividir igualmente por
+              {t('form.split')}
             </SectionTitle>
             <Card style={{ paddingVertical: 4 }}>
               {view.activeMembers.map((m) => {
@@ -201,9 +203,9 @@ export function ExpenseForm({ expense, initialGroupId, onDone }: { expense?: Exp
                         {on && <Text color={colors.onPrimary} style={{ fontSize: 13, fontWeight: '800' }}>✓</Text>}
                       </View>
                       <Avatar name={m.display_name} seed={m.id} size={30} />
-                      <Text style={{ flex: 1 }}>{m.id === view.me?.id ? `${m.display_name} (eu)` : m.display_name}</Text>
+                      <Text style={{ flex: 1 }}>{m.id === view.me?.id ? t('common.me', { name: m.display_name }) : m.display_name}</Text>
                       <Text muted style={{ fontVariant: ['tabular-nums'] }}>
-                        {on && share !== undefined ? formatMoney(share) : on ? '—' : 'excluído'}
+                        {on && share !== undefined ? formatMoney(share) : on ? '—' : t('form.excluded')}
                       </Text>
                     </Row>
                   </Pressable>
@@ -212,7 +214,7 @@ export function ExpenseForm({ expense, initialGroupId, onDone }: { expense?: Exp
             </Card>
 
             {/* CATEGORIA */}
-            <SectionTitle>Categoria</SectionTitle>
+            <SectionTitle>{t('common.category')}</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {view.categories.map((c) => (
                 <Chip key={c.id} label={c.name} icon={c.icon as never} color={c.color} selected={categoryId === c.id} onPress={() => setCategoryId(categoryId === c.id ? null : c.id)} />
@@ -220,32 +222,32 @@ export function ExpenseForm({ expense, initialGroupId, onDone }: { expense?: Exp
             </View>
 
             {/* DATA */}
-            <SectionTitle>Data</SectionTitle>
+            <SectionTitle>{t('form.date')}</SectionTitle>
             <Row gap={8} style={{ flexWrap: 'wrap' }}>
-              <Chip label="Hoje" selected={date === todayISO()} onPress={() => (setDate(todayISO()), setDateText(''))} />
-              <Chip label="Ontem" selected={date === addDaysISO(todayISO(), -1)} onPress={() => (setDate(addDaysISO(todayISO(), -1)), setDateText(''))} />
-              <Chip label="−1 dia" onPress={() => (setDate(addDaysISO(date, -1)), setDateText(''))} />
-              <Chip label="+1 dia" onPress={() => (setDate(addDaysISO(date, 1)), setDateText(''))} />
+              <Chip label={t('common.today')} selected={date === todayISO()} onPress={() => (setDate(todayISO()), setDateText(''))} />
+              <Chip label={t('common.yesterday')} selected={date === addDaysISO(todayISO(), -1)} onPress={() => (setDate(addDaysISO(todayISO(), -1)), setDateText(''))} />
+              <Chip label={t('form.minusDay')} onPress={() => (setDate(addDaysISO(date, -1)), setDateText(''))} />
+              <Chip label={t('form.plusDay')} onPress={() => (setDate(addDaysISO(date, 1)), setDateText(''))} />
               <Text muted>{formatDateShort(date)}</Text>
             </Row>
             <Spacer h={8} />
             <Field
               value={dateText}
-              onChangeText={(t) => {
-                setDateText(t);
-                const iso = parseDateInput(t);
+              onChangeText={(v) => {
+                setDateText(v);
+                const iso = parseDateInput(v);
                 if (iso) setDate(iso);
               }}
-              placeholder="Outra data: DD/MM/AAAA"
+              placeholder={t('form.otherDate')}
               keyboardType="numbers-and-punctuation"
-              error={dateText && !parseDateInput(dateText) ? 'Formato: 21/12/2026' : null}
+              error={dateText && !parseDateInput(dateText) ? t('form.dateFormat', { example: formatDateShort('2026-12-21') }) : null}
             />
 
             {/* NOTAS */}
             {showMore ? (
-              <Field label="Notas" value={notes} onChangeText={setNotes} placeholder="Opcional" multiline maxLength={1000} />
+              <Field label={t('exp.notes')} value={notes} onChangeText={setNotes} placeholder={t('common.optional')} multiline maxLength={1000} />
             ) : (
-              <Button title="Adicionar nota" icon="document-text-outline" variant="ghost" small onPress={() => setShowMore(true)} style={{ alignSelf: 'flex-start' }} />
+              <Button title={t('form.addNote')} icon="document-text-outline" variant="ghost" small onPress={() => setShowMore(true)} style={{ alignSelf: 'flex-start' }} />
             )}
           </>
         )}
@@ -256,7 +258,7 @@ export function ExpenseForm({ expense, initialGroupId, onDone }: { expense?: Exp
             {error}
           </Text>
         )}
-        <Button title={expense ? 'Guardar alterações' : 'Adicionar despesa'} icon="checkmark" onPress={save} loading={saving} />
+        <Button title={expense ? t('common.saveChanges') : t('exp.add')} icon="checkmark" onPress={save} loading={saving} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

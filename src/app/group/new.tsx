@@ -4,26 +4,29 @@ import { View } from 'react-native';
 
 import { ColorPicker, IconPicker } from '@/components/pickers';
 import { Avatar, Button, Card, Chip, Field, IconButton, IconCircle, Row, Screen, SectionTitle, Spacer, Text } from '@/components/ui';
+import type { Key } from '@/i18n';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { useAppData, useRefresh } from '@/providers/data';
 import { useAuth } from '@/providers/auth';
+import { useI18n } from '@/providers/i18n';
 
-const SUGGESTIONS = [
-  { name: 'Despesas de Casa', icon: 'home' },
-  { name: 'Despesas do Casal', icon: 'heart' },
-  { name: 'Viagem', icon: 'airplane' },
-  { name: 'Prendas', icon: 'gift' },
-  { name: 'Férias', icon: 'sunny' },
-  { name: 'Amigos', icon: 'people' },
-  { name: 'Jantares', icon: 'restaurant' },
+const SUGGESTIONS: { name: Key; icon: string }[] = [
+  { name: 'sug.house', icon: 'home' },
+  { name: 'sug.couple', icon: 'heart' },
+  { name: 'sug.trip', icon: 'airplane' },
+  { name: 'sug.gifts', icon: 'gift' },
+  { name: 'sug.holidays', icon: 'sunny' },
+  { name: 'sug.friends', icon: 'people' },
+  { name: 'sug.dinners', icon: 'restaurant' },
 ];
 
 export default function NewGroup() {
   const refresh = useRefresh();
+  const { t } = useI18n();
   const { session } = useAuth();
   const { data } = useAppData();
-  const myName = data.profiles.find((p) => p.id === session?.user.id)?.display_name || 'Eu';
+  const myName = data.profiles.find((p) => p.id === session?.user.id)?.display_name || t('newGroup.me');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [icon, setIcon] = useState('wallet');
@@ -59,48 +62,48 @@ export default function NewGroup() {
       <Row>
         <IconCircle icon={icon} color={color} size={56} />
         <View style={{ flex: 1 }}>
-          <Field label="Nome da conta" value={name} onChangeText={setName} placeholder="Ex.: Despesas de Casa" autoFocus maxLength={80} />
+          <Field label={t('newGroup.name')} value={name} onChangeText={setName} placeholder={t('newGroup.namePh')} autoFocus maxLength={80} />
         </View>
       </Row>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
         {SUGGESTIONS.map((s) => (
-          <Chip key={s.name} label={s.name} selected={name === s.name} onPress={() => (setName(s.name), setIcon(s.icon))} />
+          <Chip key={s.name} label={t(s.name)} selected={name === t(s.name)} onPress={() => (setName(t(s.name)), setIcon(s.icon))} />
         ))}
       </View>
       <Spacer h={8} />
-      <Field label="Descrição (opcional)" value={description} onChangeText={setDescription} placeholder="Para que serve esta conta?" maxLength={500} />
+      <Field label={t('newGroup.description')} value={description} onChangeText={setDescription} placeholder={t('newGroup.descriptionPh')} maxLength={500} />
 
-      <SectionTitle>Participantes</SectionTitle>
+      <SectionTitle>{t('newGroup.participants')}</SectionTitle>
       <Card style={{ paddingVertical: 8 }}>
         <Row style={{ paddingVertical: 6 }}>
           <Avatar name={myName} size={32} />
-          <Text style={{ flex: 1 }}>{`${myName} (tu)`}</Text>
+          <Text style={{ flex: 1 }}>{t('common.you', { name: myName })}</Text>
           <Text variant="caption" muted>
-            administrador
+            {t('newGroup.admin')}
           </Text>
         </Row>
         {people.map((p) => (
           <Row key={p} style={{ paddingVertical: 6 }}>
             <Avatar name={p} size={32} />
             <Text style={{ flex: 1 }}>{p}</Text>
-            <IconButton icon="close-circle" label={`Remover ${p}`} onPress={() => setPeople(people.filter((x) => x !== p))} />
+            <IconButton icon="close-circle" label={t('set.removeName', { name: p })} onPress={() => setPeople(people.filter((x) => x !== p))} />
           </Row>
         ))}
       </Card>
       <Spacer h={10} />
       <Row gap={8}>
         <View style={{ flex: 1 }}>
-          <Field value={person} onChangeText={setPerson} placeholder="Nome da pessoa (ex.: Ana)" onSubmitEditing={addPerson} returnKeyType="done" style={{ marginBottom: 0 }} />
+          <Field value={person} onChangeText={setPerson} placeholder={t('newGroup.personPh')} onSubmitEditing={addPerson} returnKeyType="done" style={{ marginBottom: 0 }} />
         </View>
-        <Button title="Adicionar" small variant="secondary" onPress={addPerson} disabled={!person.trim()} style={{ marginBottom: 14, height: 48 }} />
+        <Button title={t('common.add')} small variant="secondary" onPress={addPerson} disabled={!person.trim()} style={{ marginBottom: 14, height: 48 }} />
       </Row>
       <Text variant="caption" muted>
-        Podes adicionar pessoas só pelo nome. Depois, na conta, envias-lhes um convite para entrarem com a sua própria conta.
+        {t('newGroup.hint')}
       </Text>
 
-      <SectionTitle>Ícone</SectionTitle>
+      <SectionTitle>{t('common.icon')}</SectionTitle>
       <IconPicker value={icon} color={color} onChange={setIcon} />
-      <SectionTitle>Cor</SectionTitle>
+      <SectionTitle>{t('common.color')}</SectionTitle>
       <ColorPicker value={color} onChange={setColor} />
 
       <Spacer h={24} />
@@ -109,7 +112,7 @@ export default function NewGroup() {
           {error}
         </Text>
       )}
-      <Button title="Criar conta" onPress={save} loading={loading} disabled={!name.trim()} />
+      <Button title={t('newGroup.create')} onPress={save} loading={loading} disabled={!name.trim()} />
     </Screen>
   );
 }

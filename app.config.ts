@@ -8,7 +8,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'Despesas Partilhadas',
   slug: 'despesas-partilhadas',
   owner: 'franciscomramos',
-  version: '1.0.0',
+  version: '1.1.0',
+  // Atualizações automáticas (EAS Update): só chegam a apps com a mesma "version".
+  // Subir a "version" (e gerar um .apk novo) sempre que mudar algo nativo.
+  runtimeVersion: { policy: 'appVersion' },
+  updates: { url: 'https://u.expo.dev/59731075-f3c8-48e5-ab62-ff738d642064' },
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'despesas',
@@ -40,6 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    'expo-localization',
     ['expo-splash-screen', { backgroundColor: '#3F5BD8', image: './assets/images/splash-icon.png', imageWidth: 76 }],
   ],
   experiments: {

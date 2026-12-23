@@ -24,13 +24,14 @@ import {
   notify,
   type IconName,
 } from '@/components/ui';
+import type { I18n } from '@/i18n';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
-import { formatMoney } from '@/lib/format';
 import { inviteMessage, inviteUrl, openInviteEmail, shareText } from '@/lib/share';
 import type { ActivityEntry, Member } from '@/lib/types';
 import { useAuth } from '@/providers/auth';
 import { useGroupView, useRefresh } from '@/providers/data';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 const CATEGORY_ICONS: IconName[] = ['pricetag', 'basket', 'shirt', 'fitness', 'book', 'paw', 'construct', 'cafe', 'beer', 'ticket', 'bed', 'phone-portrait'];
@@ -38,6 +39,8 @@ const CATEGORY_ICONS: IconName[] = ['pricetag', 'basket', 'shirt', 'fitness', 'b
 export default function GroupSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
+  const i18n = useI18n();
+  const { t, formatMoney } = i18n;
   const { session } = useAuth();
   const { view, ready } = useGroupView(id);
   const refresh = useRefresh();
@@ -60,7 +63,7 @@ export default function GroupSettings() {
   const activity = useQuery({ queryKey: ['activity', id, view?.expenses.length, view?.settlements.length], queryFn: () => api.activity(id!), enabled: !!id && !!view });
 
   if (!ready) return <Loading />;
-  if (!view) return <Screen><EmptyState icon="alert-circle-outline" title="Conta não encontrada" /></Screen>;
+  if (!view) return <Screen><EmptyState icon="alert-circle-outline" title={t('group.notFound')} /></Screen>;
 
   const { group, isAdmin, me } = view;
   const archived = !!group.archived_at;
@@ -72,7 +75,7 @@ export default function GroupSettings() {
       await refresh();
       after?.();
     } catch (e) {
-      notify('Não foi possível concluir', errorMessage(e));
+      notify(t('set.failed'), errorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -90,23 +93,26 @@ export default function GroupSettings() {
       const token = await api.createInvite(group.id, { email: e });
       await openInviteEmail(e, group.name, token);
       setEmail('');
-      notify('Convite criado', `Quando ${e} entrar na app com este email, verá o convite. Também abrimos uma mensagem de email com o link para enviares.`);
+      notify(t('set.inviteCreated'), t('set.inviteCreatedText', { email: e }));
     });
 
   const invitePlaceholder = (m: Member) =>
     run(`inv-${m.id}`, async () => {
       const token = await api.createInvite(group.id, { memberId: m.id });
-      await shareText(`Olá ${m.display_name}! ${inviteMessage(group.name, token)}`, inviteUrl(token));
+      await shareText(`${t('share.hello', { name: m.display_name })} ${inviteMessage(group.name, token)}`, inviteUrl(token));
     });
 
   const removeMember = async (m: Member) => {
     const isMe = m.id === me?.id;
     const bal = view.balances.get(m.id) ?? 0;
-    if (bal !== 0) return notify('Saldo por acertar', `${m.display_name} tem um saldo de ${formatMoney(bal, { sign: true })}. Acerta as contas antes de ${isMe ? 'saíres' : 'removeres esta pessoa'}.`);
+    if (bal !== 0)
+      return notify(t('set.balanceTitle'), t(isMe ? 'set.balanceLeave' : 'set.balanceRemove', { name: m.display_name, amount: formatMoney(bal, { sign: true }) }));
+    // quem tinha conta pode ter guardado links: a base de dados anula os convites ativos
+    const text = [t(isMe ? 'set.leaveText' : 'set.removeText'), m.user_id ? t('set.invitesRevoked') : ''].filter(Boolean).join('\n\n');
     const ok = await confirmAsync(
-      isMe ? 'Sair da conta?' : `Remover ${m.display_name}?`,
-      isMe ? 'Deixas de ter acesso a esta conta. As despesas antigas mantêm-se no histórico.' : 'A pessoa deixa de participar nesta conta. As despesas antigas mantêm-se no histórico.',
-      isMe ? 'Sair' : 'Remover',
+      isMe ? t('set.leaveQ') : t('set.removeQ', { name: m.display_name }),
+      text,
+      isMe ? t('common.leave') : t('common.remove'),
       true,
     );
     if (!ok) return;
@@ -120,29 +126,29 @@ export default function GroupSettings() {
     <Screen>
       {archived && (
         <Card style={{ backgroundColor: colors.cardAlt, marginBottom: 8 }}>
-          <Text>Esta conta está arquivada: pode ser consultada mas não alterada.</Text>
+          <Text>{t('set.archivedNote')}</Text>
         </Card>
       )}
 
       {/* CONVIDAR */}
       {!archived && (
         <>
-          <SectionTitle>Convidar pessoas</SectionTitle>
+          <SectionTitle>{t('set.invitePeople')}</SectionTitle>
           <Card>
             <Text muted variant="caption">
-              Envia um link: quem o abrir cria a sua conta e entra diretamente nesta conta partilhada.
+              {t('set.inviteText')}
             </Text>
             <Spacer h={10} />
-            <Button title="Partilhar link de convite" icon="share-social" onPress={shareLink} loading={busy === 'link'} />
+            <Button title={t('set.shareLink')} icon="share-social" onPress={shareLink} loading={busy === 'link'} />
             <Spacer h={16} />
-            <Field label="Ou convidar por email" value={email} onChangeText={setEmail} placeholder="nome@exemplo.pt" autoCapitalize="none" keyboardType="email-address" />
-            <Button title="Enviar convite por email" icon="mail" variant="secondary" onPress={inviteByEmail} loading={busy === 'email'} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} />
+            <Field label={t('set.orEmail')} value={email} onChangeText={setEmail} placeholder={t('auth.emailPh')} autoCapitalize="none" keyboardType="email-address" />
+            <Button title={t('set.sendEmail')} icon="mail" variant="secondary" onPress={inviteByEmail} loading={busy === 'email'} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} />
           </Card>
         </>
       )}
 
       {/* PARTICIPANTES */}
-      <SectionTitle>{`Participantes (${view.activeMembers.length})`}</SectionTitle>
+      <SectionTitle>{t('set.participantsN', { n: view.activeMembers.length })}</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         {view.activeMembers.map((m, i) => {
           const isMe = m.id === me?.id;
@@ -151,11 +157,11 @@ export default function GroupSettings() {
             return (
               <View key={m.id} style={{ paddingVertical: 8 }}>
                 {i > 0 && <Divider />}
-                <Field label="Nome" value={editing.name} onChangeText={(t) => setEditing({ id: m.id, name: t })} autoFocus maxLength={60} />
+                <Field label={t('common.name')} value={editing.name} onChangeText={(v) => setEditing({ id: m.id, name: v })} autoFocus maxLength={60} />
                 <Row>
-                  <Button title="Cancelar" small variant="ghost" onPress={() => setEditing(null)} />
+                  <Button title={t('common.cancel')} small variant="ghost" onPress={() => setEditing(null)} />
                   <Button
-                    title="Guardar"
+                    title={t('common.save')}
                     small
                     disabled={!editing.name.trim()}
                     loading={busy === `ed-${m.id}`}
@@ -169,24 +175,24 @@ export default function GroupSettings() {
               {i > 0 && <Divider />}
               <ListItem
                 left={<Avatar name={m.display_name} seed={m.id} />}
-                title={isMe ? `${m.display_name} (tu)` : m.display_name}
-                subtitle={m.user_id ? (m.role === 'admin' ? 'Administrador' : 'Participante') : 'Ainda sem conta na app'}
+                title={isMe ? t('common.you', { name: m.display_name }) : m.display_name}
+                subtitle={m.user_id ? (m.role === 'admin' ? t('set.admin') : t('set.member')) : t('set.noAccount')}
                 right={
                   <Row gap={0}>
                     {!m.user_id && !archived && (
-                      <Button title="Convidar" small variant="secondary" loading={busy === `inv-${m.id}`} onPress={() => invitePlaceholder(m)} />
+                      <Button title={t('group.invite')} small variant="secondary" loading={busy === `inv-${m.id}`} onPress={() => invitePlaceholder(m)} />
                     )}
-                    {canEdit && <IconButton icon="create-outline" size={20} label={`Mudar o nome de ${m.display_name}`} onPress={() => setEditing({ id: m.id, name: m.display_name })} />}
+                    {canEdit && <IconButton icon="create-outline" size={20} label={t('set.rename', { name: m.display_name })} onPress={() => setEditing({ id: m.id, name: m.display_name })} />}
                     {isAdmin && !archived && m.user_id && !isMe && (
                       <IconButton
                         icon={m.role === 'admin' ? 'shield' : 'shield-outline'}
                         size={20}
-                        label={m.role === 'admin' ? 'Retirar administrador' : 'Tornar administrador'}
+                        label={m.role === 'admin' ? t('set.removeAdmin') : t('set.makeAdmin')}
                         onPress={() => run(`role-${m.id}`, () => api.updateMember(m.id, m.display_name, m.role === 'admin' ? 'member' : 'admin'))}
                       />
                     )}
                     {canEdit && (
-                      <IconButton icon={isMe ? 'exit-outline' : 'trash-outline'} size={20} color={colors.danger} label={isMe ? 'Sair da conta' : `Remover ${m.display_name}`} onPress={() => removeMember(m)} />
+                      <IconButton icon={isMe ? 'exit-outline' : 'trash-outline'} size={20} color={colors.danger} label={isMe ? t('set.leave') : t('set.removeName', { name: m.display_name })} onPress={() => removeMember(m)} />
                     )}
                   </Row>
                 }
@@ -198,10 +204,10 @@ export default function GroupSettings() {
       {!archived && (
         <Row gap={8} style={{ marginTop: 10, alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
-            <Field value={newMember} onChangeText={setNewMember} placeholder="Adicionar pessoa pelo nome" maxLength={60} />
+            <Field value={newMember} onChangeText={setNewMember} placeholder={t('set.addByName')} maxLength={60} />
           </View>
           <Button
-            title="Adicionar"
+            title={t('common.add')}
             small
             variant="secondary"
             style={{ height: 48 }}
@@ -213,42 +219,42 @@ export default function GroupSettings() {
       )}
       {removed.length > 0 && (
         <Text variant="caption" muted>
-          {`Antigos participantes: ${removed.map((m) => m.display_name).join(', ')}`}
+          {t('set.former', { names: removed.map((m) => m.display_name).join(', ') })}
         </Text>
       )}
 
       {/* EDITAR CONTA */}
       {isAdmin && !archived && (
         <>
-          <SectionTitle>Editar conta</SectionTitle>
+          <SectionTitle>{t('set.edit')}</SectionTitle>
           <Card>
             <Row>
               <IconCircle icon={form.icon} color={form.color} size={48} />
               <View style={{ flex: 1 }}>
-                <Field label="Nome" value={form.name} onChangeText={(t) => setForm({ ...form, name: t })} maxLength={80} />
+                <Field label={t('common.name')} value={form.name} onChangeText={(v) => setForm({ ...form, name: v })} maxLength={80} />
               </View>
             </Row>
-            <Field label="Descrição" value={form.description} onChangeText={(t) => setForm({ ...form, description: t })} maxLength={500} />
+            <Field label={t('common.description')} value={form.description} onChangeText={(v) => setForm({ ...form, description: v })} maxLength={500} />
             <Text variant="caption" muted style={{ marginBottom: 8, fontWeight: '600' }}>
-              Ícone
+              {t('common.icon')}
             </Text>
             <IconPicker value={form.icon} color={form.color} onChange={(ic) => setForm({ ...form, icon: ic })} />
             <Text variant="caption" muted style={{ marginVertical: 8, fontWeight: '600' }}>
-              Cor
+              {t('common.color')}
             </Text>
             <ColorPicker value={form.color} onChange={(c) => setForm({ ...form, color: c })} />
             <Spacer />
-            <Button title="Guardar alterações" disabled={!form.name.trim()} loading={busy === 'save'} onPress={() => run('save', () => api.updateGroup(group.id, form), () => notify('Guardado'))} />
+            <Button title={t('common.saveChanges')} disabled={!form.name.trim()} loading={busy === 'save'} onPress={() => run('save', () => api.updateGroup(group.id, form), () => notify(t('common.saved')))} />
           </Card>
         </>
       )}
 
       {/* CATEGORIAS */}
-      <SectionTitle>Categorias personalizadas</SectionTitle>
+      <SectionTitle>{t('set.categories')}</SectionTitle>
       <Card>
         {customCats.length === 0 && (
           <Text muted variant="caption" style={{ marginBottom: 10 }}>
-            Além das categorias pré-definidas, podes criar as tuas (ex.: Animais, Ginásio…).
+            {t('set.noCategories')}
           </Text>
         )}
         {customCats.map((c) => (
@@ -262,9 +268,9 @@ export default function GroupSettings() {
                   icon="trash-outline"
                   size={18}
                   color={colors.danger}
-                  label={`Apagar categoria ${c.name}`}
+                  label={t('set.deleteCatLabel', { name: c.name })}
                   onPress={async () => {
-                    if (await confirmAsync('Apagar categoria?', `As despesas de "${c.name}" ficam sem categoria.`, 'Apagar', true)) run(`cat-${c.id}`, () => api.deleteCategory(c.id));
+                    if (await confirmAsync(t('set.deleteCatQ'), t('set.deleteCatText', { name: c.name }), t('set.deleteCat'), true)) run(`cat-${c.id}`, () => api.deleteCategory(c.id));
                   }}
                 />
               ) : undefined
@@ -273,14 +279,14 @@ export default function GroupSettings() {
         ))}
         {!archived && (
           <>
-            <Field value={catName} onChangeText={setCatName} placeholder="Nome da nova categoria" maxLength={40} />
+            <Field value={catName} onChangeText={setCatName} placeholder={t('set.catPh')} maxLength={40} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
               {CATEGORY_ICONS.map((ic) => (
                 <IconButton key={ic} icon={ic} color={ic === catIcon ? colors.primary : colors.faint} label={ic} onPress={() => setCatIcon(ic)} />
               ))}
             </View>
             <Button
-              title="Criar categoria"
+              title={t('set.createCat')}
               small
               variant="secondary"
               disabled={!catName.trim()}
@@ -292,42 +298,42 @@ export default function GroupSettings() {
       </Card>
 
       {/* ATIVIDADE */}
-      <SectionTitle>Histórico de alterações</SectionTitle>
+      <SectionTitle>{t('set.activity')}</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         {(activity.data ?? []).slice(0, 30).map((a, i) => (
           <View key={a.id}>
             {i > 0 && <Divider />}
-            <ListItem title={describeActivity(a, view.memberById, view.members, session?.user.id)} subtitle={new Date(a.created_at).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })} />
+            <ListItem title={describeActivity(i18n, a, view.memberById, view.members, session?.user.id)} subtitle={i18n.formatDateTime(a.created_at)} />
           </View>
         ))}
-        {activity.data?.length === 0 && <Text muted>Sem atividade.</Text>}
+        {activity.data?.length === 0 && <Text muted>{t('set.noActivity')}</Text>}
       </Card>
 
       {/* ZONA DE GESTÃO */}
       {isAdmin && (
         <>
-          <SectionTitle>Gestão</SectionTitle>
+          <SectionTitle>{t('set.manage')}</SectionTitle>
           <Button
-            title={archived ? 'Reativar conta' : 'Arquivar conta'}
+            title={archived ? t('set.unarchive') : t('set.archive')}
             icon={archived ? 'refresh' : 'archive-outline'}
             variant="secondary"
             loading={busy === 'arch'}
             onPress={async () => {
-              if (archived || (await confirmAsync('Arquivar conta?', 'A conta fica só de consulta. Podes reativá-la mais tarde.', 'Arquivar')))
+              if (archived || (await confirmAsync(t('set.archiveQ'), t('set.archiveText'), t('set.archiveOk'))))
                 run('arch', () => api.setArchived(group.id, !archived));
             }}
           />
           <Spacer h={10} />
           <Button
-            title="Eliminar conta"
+            title={t('set.delete')}
             icon="trash"
             variant="danger"
             loading={busy === 'del'}
             onPress={async () => {
               const ok = await confirmAsync(
-                `Eliminar "${group.name}"?`,
-                `Todas as despesas (${view.expenses.length}) e pagamentos desta conta serão apagados para todos os participantes. Esta ação não pode ser desfeita.`,
-                'Eliminar definitivamente',
+                t('set.deleteQ', { name: group.name }),
+                t('set.deleteText', { n: view.expenses.length }),
+                t('set.deleteOk'),
                 true,
               );
               if (ok) run('del', () => api.deleteGroup(group.id), () => router.replace('/groups'));
@@ -339,39 +345,42 @@ export default function GroupSettings() {
   );
 }
 
-function describeActivity(a: ActivityEntry, byId: Map<string, Member>, members: Member[], uid?: string) {
-  const who = a.actor === uid ? 'Tu' : members.find((m) => m.user_id === a.actor)?.display_name ?? 'Alguém';
+function describeActivity({ t, formatMoney }: I18n, a: ActivityEntry, byId: Map<string, Member>, members: Member[], uid?: string) {
+  const who = a.actor === uid ? t('act.you') : members.find((m) => m.user_id === a.actor)?.display_name ?? t('act.someone');
   const d = a.details as Record<string, string | number | null>;
   const money = (v: unknown) => (typeof v === 'number' ? formatMoney(v) : '');
+  const what = String(d.description ?? '');
+  const amount = money(d.amount_cents);
+  const name = String(d.name ?? '');
   switch (`${a.entity}:${a.action}`) {
     case 'expense:create':
-      return `${who} adicionou "${d.description}" (${money(d.amount_cents)})`;
+      return t('act.expenseCreate', { who, what, amount });
     case 'expense:update':
-      return `${who} editou "${d.description}"${d.previous_amount_cents !== d.amount_cents ? ` (${money(d.previous_amount_cents)} → ${money(d.amount_cents)})` : ''}`;
+      return `${t('act.expenseUpdate', { who, what })}${d.previous_amount_cents !== d.amount_cents ? ` (${money(d.previous_amount_cents)} → ${amount})` : ''}`;
     case 'expense:delete':
-      return `${who} eliminou "${d.description}" (${money(d.amount_cents)})`;
+      return t('act.expenseDelete', { who, what, amount });
     case 'settlement:create':
-      return `${who} registou: ${byId.get(String(d.from))?.display_name ?? '?'} pagou ${money(d.amount_cents)} a ${byId.get(String(d.to))?.display_name ?? '?'}`;
+      return t('act.paymentCreate', { who, amount, from: byId.get(String(d.from))?.display_name ?? '?', to: byId.get(String(d.to))?.display_name ?? '?' });
     case 'settlement:delete':
-      return `${who} anulou um pagamento de ${money(d.amount_cents)}`;
+      return t('act.paymentDelete', { who, amount });
     case 'member:create':
-      return `${who} adicionou ${d.name}`;
+      return t('act.memberCreate', { who, name });
     case 'member:update':
-      return `${who} alterou o participante ${d.name ?? ''}`;
+      return t('act.memberUpdate', { who, name });
     case 'member:delete':
-      return `${who} removeu ${d.name}`;
+      return t('act.memberDelete', { who, name });
     case 'member:join':
-      return `${who} entrou na conta`;
+      return t('act.memberJoin', { who });
     case 'invite:create':
-      return `${who} criou um convite${d.email ? ` para ${d.email}` : ''}`;
+      return d.email ? t('act.inviteFor', { who, email: d.email }) : t('act.invite', { who });
     case 'group:create':
-      return `${who} criou a conta`;
+      return t('act.groupCreate', { who });
     case 'group:update':
-      return `${who} editou a conta`;
+      return t('act.groupUpdate', { who });
     case 'group:archive':
-      return `${who} arquivou a conta`;
+      return t('act.groupArchive', { who });
     case 'group:unarchive':
-      return `${who} reativou a conta`;
+      return t('act.groupUnarchive', { who });
     default:
       return `${who}: ${a.action} ${a.entity}`;
   }

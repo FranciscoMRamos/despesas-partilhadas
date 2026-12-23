@@ -23,8 +23,8 @@ import {
   Spacer,
   Text,
 } from '@/components/ui';
-import { formatDateLabel, formatMoney } from '@/lib/format';
 import { useGroupView } from '@/providers/data';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 type Tab = 'expenses' | 'balances' | 'payments';
@@ -32,6 +32,7 @@ type Tab = 'expenses' | 'balances' | 'payments';
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
+  const { t, formatMoney, formatDateLabel } = useI18n();
   const insets = useSafeAreaInsets();
   const { view, ready, refetch } = useGroupView(id);
   const [tab, setTab] = useState<Tab>('expenses');
@@ -45,7 +46,7 @@ export default function GroupScreen() {
   if (!view)
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <EmptyState icon="alert-circle-outline" title="Conta não encontrada" text="Pode ter sido eliminada ou já não fazes parte dela." />
+        <EmptyState icon="alert-circle-outline" title={t('group.notFound')} text={t('group.notFoundText')} />
       </View>
     );
 
@@ -60,7 +61,7 @@ export default function GroupScreen() {
         options={{
           title: group.name,
           headerRight: () => (
-            <IconButton icon="settings-outline" label="Definições da conta" onPress={() => router.push(`/group/${group.id}/settings`)} />
+            <IconButton icon="settings-outline" label={t('group.settings')} onPress={() => router.push(`/group/${group.id}/settings`)} />
           ),
         }}
       />
@@ -80,19 +81,19 @@ export default function GroupScreen() {
                 </Text>
               ) : null}
             </View>
-            {archived && <Badge label="Arquivada" />}
+            {archived && <Badge label={t('group.archived')} />}
           </Row>
           <Row style={{ marginTop: 16 }} gap={10}>
             <View style={{ flex: 1 }}>
               <Text variant="caption" muted>
-                Total de despesas
+                {t('group.total')}
               </Text>
               <Money cents={view.totalCents} variant="h2" />
             </View>
             {me && (
               <View style={{ flex: 1, alignItems: 'flex-end' }}>
                 <Text variant="caption" muted>
-                  {myBalance > 0 ? 'Tens a receber' : myBalance < 0 ? 'Tens a pagar' : 'O teu saldo'}
+                  {myBalance > 0 ? t('group.youReceive') : myBalance < 0 ? t('group.youPay') : t('group.yourBalance')}
                 </Text>
                 <Text variant="h2" color={myBalance > 0 ? colors.positive : myBalance < 0 ? colors.negative : colors.muted}>
                   {formatMoney(Math.abs(myBalance))}
@@ -102,13 +103,13 @@ export default function GroupScreen() {
           </Row>
           <Row style={{ marginTop: 14 }} gap={10}>
             <Button
-              title={view.transfers.length ? `Acertar contas (${view.transfers.length})` : 'Acertar contas'}
+              title={view.transfers.length ? `${t('group.settle')} (${view.transfers.length})` : t('group.settle')}
               icon="swap-horizontal"
               small
               style={{ flex: 1 }}
               onPress={() => router.push(`/group/${group.id}/settle`)}
             />
-            <Button title="Convidar" icon="person-add" small variant="secondary" onPress={() => router.push(`/group/${group.id}/settings`)} />
+            <Button title={t('group.invite')} icon="person-add" small variant="secondary" onPress={() => router.push(`/group/${group.id}/settings`)} />
           </Row>
         </Card>
 
@@ -117,9 +118,9 @@ export default function GroupScreen() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'expenses', label: 'Despesas' },
-            { value: 'balances', label: 'Saldos' },
-            { value: 'payments', label: 'Pagamentos' },
+            { value: 'expenses', label: t('group.tabExpenses') },
+            { value: 'balances', label: t('group.tabBalances') },
+            { value: 'payments', label: t('group.tabPayments') },
           ]}
         />
         <Spacer h={12} />
@@ -127,7 +128,7 @@ export default function GroupScreen() {
         {tab === 'expenses' &&
           (view.expenses.length === 0 ? (
             <Card>
-              <EmptyState icon="receipt-outline" title="Ainda sem despesas" text="Toca no botão + para adicionar a primeira despesa." />
+              <EmptyState icon="receipt-outline" title={t('group.noExpenses')} text={t('group.noExpensesText')} />
             </Card>
           ) : (
             groupByDate(view.expenses).map((sec) => (
@@ -161,8 +162,8 @@ export default function GroupScreen() {
                   {i > 0 && <Divider />}
                   <ListItem
                     left={<Avatar name={m.display_name} seed={m.id} />}
-                    title={m.id === me?.id ? `${m.display_name} (tu)` : m.display_name}
-                    subtitle={b > 0 ? 'tem a receber' : b < 0 ? 'tem a pagar' : 'contas acertadas'}
+                    title={m.id === me?.id ? t('common.you', { name: m.display_name }) : m.display_name}
+                    subtitle={b > 0 ? t('group.isOwed') : b < 0 ? t('group.owes') : t('group.even')}
                     right={<Money cents={b} signed colored />}
                   />
                 </View>
@@ -174,7 +175,7 @@ export default function GroupScreen() {
         {tab === 'payments' &&
           (view.settlements.length === 0 ? (
             <Card>
-              <EmptyState icon="checkmark-done-outline" title="Sem pagamentos registados" text="Quando alguém marcar uma transferência como paga, fica registada aqui." />
+              <EmptyState icon="checkmark-done-outline" title={t('group.noPayments')} text={t('group.noPaymentsText')} />
             </Card>
           ) : (
             <Card style={{ paddingVertical: 6 }}>
@@ -195,7 +196,7 @@ export default function GroupScreen() {
 
       {!archived && (
         <Pressable
-          accessibilityLabel="Adicionar despesa"
+          accessibilityLabel={t('exp.add')}
           onPress={() => router.push({ pathname: '/expense/new', params: { groupId: group.id } })}
           style={({ pressed }) => ({
             position: 'absolute',

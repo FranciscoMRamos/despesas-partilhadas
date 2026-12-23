@@ -1,8 +1,9 @@
-import asyncio, re, sys
+import asyncio, os, re
 from playwright.async_api import async_playwright, expect
 
 BASE = 'http://127.0.0.1:8766/despesas-partilhadas'
-SHOTS = '/home/claude/shots/e2e'
+SHOTS = os.environ.get('SHOTS', '/tmp/shots')
+CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 results = []
 
 def ok(name, cond, extra=''):
@@ -31,10 +32,10 @@ async def add_expense(p, amount, desc, uncheck=()):
 
 async def main():
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-        ctxA = await b.new_context(viewport={'width': 400, 'height': 860})
+        b = await pw.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+        ctxA = await b.new_context(locale='pt-PT', viewport={'width': 400, 'height': 860})
         await ctxA.grant_permissions(['clipboard-read', 'clipboard-write'], origin='http://127.0.0.1:8766')
-        ctxB = await b.new_context(viewport={'width': 1280, 'height': 900}, color_scheme='dark')
+        ctxB = await b.new_context(locale='pt-PT', viewport={'width': 1280, 'height': 900}, color_scheme='dark')
         A = await ctxA.new_page(); B = await ctxB.new_page()
         errs = []
         for pg, who in ((A, 'A'), (B, 'B')):

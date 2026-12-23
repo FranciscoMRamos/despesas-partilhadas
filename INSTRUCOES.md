@@ -33,6 +33,13 @@ A versão Web já funciona em todos os telemóveis. Se quiseres uma app instalá
 3. Envia esse link às pessoas: abrem no Android e instalam (o telemóvel pode pedir para "permitir instalar de fontes desconhecidas").
 4. A página do convite tem um botão **Instalar no Android** que abre esse link. Quando gerares um .apk novo, atualiza `ANDROID_INSTALL_URL` em `src/lib/config.ts`.
 
+### Atualizar a app Android sem reinstalar
+A partir da versão 1.1.0, mudanças de ecrãs e textos chegam sozinhas às apps instaladas:
+1. **Actions** → **Atualizar apps instaladas** → **Run workflow** (com as alterações já no ramo `main`).
+2. A app descarrega a atualização ao abrir e mostra-a na abertura seguinte.
+
+Só é preciso gerar um .apk novo quando muda algo nativo (ícone, permissões, novas bibliotecas do telemóvel). Nesse caso, sobe também a `version` em `app.config.ts`.
+
 ### iPhone
 A Apple só permite instalar apps fora da App Store com uma conta **Apple Developer** (99 €/ano). Com essa conta, escolhe a plataforma `ios` no mesmo botão e a Expo trata do resto (pede-te para entrares na conta Apple). Sem essa conta, usa a versão Web no iPhone (passo 1) — funciona igual.
 

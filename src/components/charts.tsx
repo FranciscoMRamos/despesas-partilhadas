@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
 
-import { formatMoney, formatMoneyShort } from '@/lib/format';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 import { Row, Text } from './ui';
@@ -22,6 +22,7 @@ function useWidth(initial = 320) {
 /** Barras verticais (ex.: evolução mensal). */
 export function BarChart({ data, height = 180, highlightKey }: { data: Datum[]; height?: number; highlightKey?: string }) {
   const { colors } = useTheme();
+  const { formatMoney, formatMoneyShort } = useI18n();
   const [width, onLayout] = useWidth();
   const [sel, setSel] = useState<string | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));
@@ -70,6 +71,7 @@ export function BarChart({ data, height = 180, highlightKey }: { data: Datum[]; 
 /** Donut (ex.: despesas por categoria) com legenda. */
 export function DonutChart({ data, size = 170 }: { data: Datum[]; size?: number }) {
   const { colors } = useTheme();
+  const { t, formatMoney } = useI18n();
   const total = data.reduce((s, d) => s + d.value, 0);
   const stroke = 22;
   const r = (size - stroke) / 2;
@@ -104,7 +106,7 @@ export function DonutChart({ data, size = 170 }: { data: Datum[]; size?: number 
         </Svg>
         <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
           <Text variant="caption" muted>
-            Total
+            {t('common.total')}
           </Text>
           <Text variant="h3">{formatMoney(total)}</Text>
         </View>
@@ -116,6 +118,7 @@ export function DonutChart({ data, size = 170 }: { data: Datum[]; size?: number 
 /** Barras horizontais com percentagem (ex.: por participante, por conta, por categoria). */
 export function HBarList({ data, showPercent = true }: { data: Datum[]; showPercent?: boolean }) {
   const { colors } = useTheme();
+  const { formatMoney } = useI18n();
   const total = data.reduce((s, d) => s + d.value, 0);
   const max = Math.max(1, ...data.map((d) => d.value));
   return (

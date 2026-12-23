@@ -6,12 +6,15 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LanguageButton } from '@/components/language-button';
 import type { IconName } from '@/components/ui';
 import { PENDING_INVITE_KEY } from '@/lib/config';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
 
   // se a pessoa abriu um link de convite antes de entrar, continua agora
@@ -38,6 +41,7 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colors.bg },
         headerTitleStyle: { color: colors.text, fontWeight: '700', fontSize: 20 },
         headerTitleAlign: 'left',
+        headerRight: () => <LanguageButton />,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.faint,
         tabBarStyle: {
@@ -49,19 +53,19 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         sceneStyle: { backgroundColor: colors.bg },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: icon('home', 'home-outline') }} />
-      <Tabs.Screen name="groups" options={{ title: 'Contas', tabBarIcon: icon('wallet', 'wallet-outline') }} />
+      <Tabs.Screen name="index" options={{ title: t('tab.home'), tabBarIcon: icon('home', 'home-outline') }} />
+      <Tabs.Screen name="groups" options={{ title: t('tab.groups'), tabBarIcon: icon('wallet', 'wallet-outline') }} />
       <Tabs.Screen
         name="add"
         options={{
-          title: 'Adicionar',
+          title: t('common.add'),
           tabBarLabel: () => null,
-          tabBarAccessibilityLabel: 'Adicionar despesa',
+          tabBarAccessibilityLabel: t('exp.add'),
           tabBarButton: () => (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-start' }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Adicionar despesa"
+                accessibilityLabel={t('exp.add')}
                 onPress={() => router.push('/expense/new')}
                 style={({ pressed }) => ({
                   width: 56,
@@ -84,8 +88,8 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen name="stats" options={{ title: 'Estatísticas', tabBarIcon: icon('pie-chart', 'pie-chart-outline') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: icon('person-circle', 'person-circle-outline') }} />
+      <Tabs.Screen name="stats" options={{ title: t('tab.stats'), tabBarIcon: icon('pie-chart', 'pie-chart-outline') }} />
+      <Tabs.Screen name="profile" options={{ title: t('tab.profile'), tabBarIcon: icon('person-circle', 'person-circle-outline') }} />
     </Tabs>
   );
 }

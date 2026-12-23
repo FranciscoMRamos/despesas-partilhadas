@@ -10,12 +10,14 @@ import { PENDING_INVITE_KEY } from '@/lib/config';
 import { errorMessage } from '@/lib/errors';
 import { useAuth } from '@/providers/auth';
 import { useRefresh } from '@/providers/data';
+import { useI18n } from '@/providers/i18n';
 import { useTheme } from '@/providers/theme';
 
 export default function Invite() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const { session } = useAuth();
   const { colors } = useTheme();
+  const { t } = useI18n();
   const refresh = useRefresh();
   const [choice, setChoice] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
@@ -35,17 +37,17 @@ export default function Invite() {
         <Card style={{ marginTop: 16 }}>
           <EmptyState
             icon="mail-open-outline"
-            title="Foste convidado para uma conta partilhada"
-            text="Entra ou cria a tua conta para aceitares o convite. Voltamos a este convite automaticamente."
+            title={t('inv.invited')}
+            text={t('inv.invitedText')}
             action={
               <>
-                <Button title="Criar conta" onPress={() => router.replace('/sign-up')} style={{ alignSelf: 'stretch' }} />
-                <Button title="Já tenho conta" variant="secondary" onPress={() => router.replace('/sign-in')} style={{ alignSelf: 'stretch' }} />
+                <Button title={t('auth.signUp')} onPress={() => router.replace('/sign-up')} style={{ alignSelf: 'stretch' }} />
+                <Button title={t('inv.haveAccount')} variant="secondary" onPress={() => router.replace('/sign-in')} style={{ alignSelf: 'stretch' }} />
               </>
             }
           />
         </Card>
-        <InstallAndroid text="Tens Android? Aceita primeiro o convite aqui. Depois instala a app e entra com o mesmo email e palavra-passe." />
+        <InstallAndroid text={t('inv.androidFirst')} />
       </Screen>
     );
 
@@ -56,11 +58,11 @@ export default function Invite() {
       <Screen>
         <EmptyState
           icon="close-circle-outline"
-          title="Convite inválido"
-          text="Este convite expirou, já foi usado ou foi cancelado. Pede um novo link a quem te convidou."
-          action={<Button title="Ir para o início" onPress={() => router.replace('/')} />}
+          title={t('inv.invalid')}
+          text={t('inv.invalidText')}
+          action={<Button title={t('inv.goHome')} onPress={() => router.replace('/')} />}
         />
-        <InstallAndroid text="Já aceitaste este convite? Se tens Android, instala a app e entra com o mesmo email e palavra-passe." />
+        <InstallAndroid text={t('inv.androidAccepted')} />
       </Screen>
     );
 
@@ -83,10 +85,10 @@ export default function Invite() {
       <Screen>
         <EmptyState
           icon="checkmark-circle-outline"
-          title={`Já fazes parte de "${p.group_name}"`}
-          action={<Button title="Abrir conta" onPress={() => router.replace(`/group/${p.group_id}`)} />}
+          title={t('inv.already', { name: p.group_name })}
+          action={<Button title={t('inv.open')} onPress={() => router.replace(`/group/${p.group_id}`)} />}
         />
-        <InstallAndroid text="Tens Android? Instala a app e entra com o mesmo email e palavra-passe." />
+        <InstallAndroid text={t('inv.android')} />
       </Screen>
     );
 
@@ -100,16 +102,16 @@ export default function Invite() {
         </Text>
         {p.invited_by && (
           <Text muted center style={{ marginTop: 4 }}>
-            {`${p.invited_by} convidou-te para esta conta partilhada.`}
+            {t('inv.by', { name: p.invited_by })}
           </Text>
         )}
       </Card>
 
       {p.placeholders.length > 0 && !p.member_id && (
         <>
-          <SectionTitle>És alguma destas pessoas?</SectionTitle>
+          <SectionTitle>{t('inv.who')}</SectionTitle>
           <Text variant="caption" muted style={{ marginBottom: 8 }}>
-            Se já te adicionaram pelo nome, escolhe-o para ficares com as despesas que já estão registadas em teu nome.
+            {t('inv.whoText')}
           </Text>
           <Card style={{ paddingVertical: 4 }}>
             {p.placeholders.map((ph) => (
@@ -121,7 +123,7 @@ export default function Invite() {
                 onPress={() => setChoice(choice === ph.id ? null : ph.id)}
               />
             ))}
-            <ListItem title="Nenhuma — entrar como nova pessoa" right={<Text color={!choice ? colors.primary : colors.faint}>{!choice ? '●' : '○'}</Text>} onPress={() => setChoice(null)} />
+            <ListItem title={t('inv.none')} right={<Text color={!choice ? colors.primary : colors.faint}>{!choice ? '●' : '○'}</Text>} onPress={() => setChoice(null)} />
           </Card>
         </>
       )}
@@ -131,8 +133,8 @@ export default function Invite() {
           {error}
         </Text>
       )}
-      <Button title="Entrar na conta" icon="enter-outline" onPress={join} loading={joining} />
-      <InstallAndroid text="Tens Android? Aceita primeiro o convite aqui. Depois instala a app e entra com o mesmo email e palavra-passe." />
+      <Button title={t('inv.join')} icon="enter-outline" onPress={join} loading={joining} />
+      <InstallAndroid text={t('inv.androidFirst')} />
     </Screen>
   );
 }

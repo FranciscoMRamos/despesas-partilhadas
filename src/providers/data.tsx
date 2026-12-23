@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import type { AppData } from '@/lib/types';
 
 import { useAuth } from './auth';
+import { useI18n } from './i18n';
 
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 2, refetchOnWindowFocus: true } },
@@ -64,7 +65,12 @@ function RealtimeSync() {
 export function useAppData() {
   const { session } = useAuth();
   const q = useQuery({ queryKey: ['data', session?.user.id], queryFn: fetchAppData, enabled: !!session });
-  return { ...q, data: q.data ?? EMPTY, ready: !!q.data };
+  const { categoryName } = useI18n();
+  const data = useMemo(
+    () => (q.data ? { ...q.data, categories: q.data.categories.map((c) => ({ ...c, name: categoryName(c) })) } : EMPTY),
+    [q.data, categoryName],
+  );
+  return { ...q, data, ready: !!q.data };
 }
 
 export function useGroupView(groupId: string | undefined) {

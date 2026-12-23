@@ -70,6 +70,7 @@ export function categoryMap(data: AppData) {
   return new Map(data.categories.map((c) => [c.id, c]));
 }
 
+/** O nome mostrado é a tradução de 'cat.none'. */
 export const FALLBACK_CATEGORY: Category = {
   id: 'none',
   group_id: null,
