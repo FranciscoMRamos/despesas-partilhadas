@@ -65,7 +65,7 @@ export const ja: Dict = {
   'tab.home': 'ホーム',
   'tab.groups': 'グループ',
   'tab.stats': '統計',
-  'tab.profile': 'プロフィール',
+  'tab.profile': 'マイページ',
 
   'home.hello': 'こんにちは 👋',
   'home.helloName': 'こんにちは、{name}さん 👋',
